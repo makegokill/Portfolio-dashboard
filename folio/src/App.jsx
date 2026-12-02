@@ -964,9 +964,9 @@ function Holdings({ groups, labelOf, renameGroup, rate, openHolding, addHolding,
         </div>
       )}
 
-      <section className="block">
+      <section className="block tight">
         <h2>All holdings</h2>
-        <p className="muted">Tap a holding to change its value, units or cost. Tap the pencil to rename a category.</p>
+        <p className="muted small">Tap a holding to edit it, or the pencil to rename.</p>
         <div className="list">
           {groups.map((g) => {
             const isOpen = open === g.g;
@@ -1013,9 +1013,9 @@ function Holdings({ groups, labelOf, renameGroup, rate, openHolding, addHolding,
         </div>
       </section>
 
-      <section className="block">
+      <section className="block tight">
         <h2>Backup</h2>
-        <p className="muted">Your holdings are saved on this iPhone only. Save a backup to Files before changing phones.</p>
+        <p className="muted small">Saved on this iPhone only. Back up before changing phones.</p>
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }}
           onChange={(e) => { importBackup(e.target.files && e.target.files[0]); e.target.value = ""; }} />
         <div className="two">
@@ -1024,9 +1024,9 @@ function Holdings({ groups, labelOf, renameGroup, rate, openHolding, addHolding,
         </div>
       </section>
 
-      <section className="block danger">
+      <section className="block tight danger">
         <button type="button" className="btn-text loss" onClick={resetData}>Reset all data</button>
-        <p className="muted small">Replaces everything with the starter list. You can undo for 10 seconds.</p>
+        <p className="muted small">Puts back the starter list. You can undo for 10 seconds.</p>
       </section>
     </>
   );
@@ -1206,7 +1206,7 @@ const CSS = `
 .folio :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .folio h1, .folio h2, .folio p { margin:0; }
 
-.screen { max-width:560px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 96px); }
+.screen { max-width:560px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 64px); }
 .muted { color:var(--ink2); font-size:14px; }
 .small { font-size:13px; }
 .big { font-size:16px; }
@@ -1312,6 +1312,13 @@ const CSS = `
 .page-head .btn-ink { min-height:44px; border-radius:22px; padding:0 16px 0 12px; }
 .full { width:100%; }
 .danger { padding-top:40px; }
+.block.tight { padding-top:20px; }
+.block.tight .list { margin-top:4px; }
+.tight .row { min-height:54px; padding:4px 0; }
+.tight .two { margin-top:10px; }
+.tight .btn-box { min-height:44px; }
+.block.tight.danger { padding-top:14px; display:flex; align-items:center; gap:12px; }
+.tight.danger .btn-text { padding-left:0; flex:none; }
 
 .tabbar { position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--bar); border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); padding:4px 12px max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
 .tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:44px; border:0; background:transparent; font-size:12px; font-weight:500; color:#5E6962; }
