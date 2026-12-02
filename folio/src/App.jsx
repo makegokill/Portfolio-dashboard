@@ -122,7 +122,7 @@ function holdingSub(h) {
   if (h.type === "live") s = `${num(h.qty, 8)} ${COINS[h.coin]?.unit || ""}, live price`;
   else if (h.type === "set") s = `${num(h.qty, 0)} shares, SET`;
   else if (h.type === "fund") s = `${num(h.qty, 4)} units, daily price${h.unitsEstimated ? " (estimated)" : ""}`;
-  else s = "You type the value";
+  else s = h.valueUpdatedAt ? `You type the value, updated ${ago(h.valueUpdatedAt)}` : "You type the value";
   if (h.note) s += `, ${h.note}`;
   return s;
 }
@@ -451,7 +451,6 @@ export default function App() {
 
   const count = useCountUp(Math.round(GRAND.value));
 
-  const update = (id, patch) => setHoldings((hs) => hs.map((h) => (h.id === id ? { ...h, ...patch } : h)));
   const startUndo = (u, ms) => {
     setUndo(u);
     clearTimeout(undoTimer.current);
@@ -579,8 +578,8 @@ export default function App() {
         )}
         {tab === "gains" && <Gains groups={groups} grand={GRAND} openHolding={openHolding} />}
         {tab === "holdings" && (
-          <Holdings holdings={holdings} groups={groups} labelOf={labelOf} renameGroup={renameGroup} rate={rate}
-            update={update} openHolding={openHolding} addHolding={addHolding}
+          <Holdings groups={groups} labelOf={labelOf} renameGroup={renameGroup} rate={rate}
+            openHolding={openHolding} addHolding={addHolding}
             exportBackup={exportBackup} importBackup={importBackup} resetData={resetData} />
         )}
       </main>
@@ -939,14 +938,12 @@ function Gains({ groups, grand, openHolding }) {
   );
 }
 
-function Holdings({ holdings, groups, labelOf, renameGroup, rate, update, openHolding, addHolding, exportBackup, importBackup, resetData }) {
+function Holdings({ groups, labelOf, renameGroup, rate, openHolding, addHolding, exportBackup, importBackup, resetData }) {
   const [open, setOpen] = useState(null);
   const [picking, setPicking] = useState(false);
   const [renaming, setRenaming] = useState(null);
   const [nameDraft, setNameDraft] = useState("");
   const fileRef = useRef(null);
-  const manual = holdings.filter((h) => h.type === "manual" && !h.sold);
-  const staleCount = manual.filter(isStaleManual).length;
   const finishRename = () => { if (renaming) renameGroup(renaming, nameDraft); setRenaming(null); };
   return (
     <>
@@ -969,7 +966,7 @@ function Holdings({ holdings, groups, labelOf, renameGroup, rate, update, openHo
 
       <section className="block">
         <h2>All holdings</h2>
-        <p className="muted">Tap a holding to change units or cost. Tap the pencil to rename a category.</p>
+        <p className="muted">Tap a holding to change its value, units or cost. Tap the pencil to rename a category.</p>
         <div className="list">
           {groups.map((g) => {
             const isOpen = open === g.g;
@@ -1015,28 +1012,6 @@ function Holdings({ holdings, groups, labelOf, renameGroup, rate, update, openHo
           })}
         </div>
       </section>
-
-      {manual.length > 0 && (
-        <section className="block">
-          <h2>Update your numbers</h2>
-          <p className="muted">These have no live price. Type what each is worth today.</p>
-          {staleCount > 0 && <p className="warn small">{staleCount} {staleCount === 1 ? "value hasn't" : "values haven't"} been updated in over {STALE_DAYS} days.</p>}
-          <div className="list">
-            {manual.map((h) => (
-              <div key={h.id} className="mv-row">
-                <label htmlFor={`mv-${h.id}`} className="row-main">
-                  <span className="row-name">{h.name}</span>
-                  <span className={`row-sub${isStaleManual(h) ? " warn" : ""}`}>{labelOf(h.group)}, {h.valueUpdatedAt ? `updated ${ago(h.valueUpdatedAt)}` : "date unknown"}</span>
-                </label>
-                <span className="money-box">
-                  <span className="muted" aria-hidden="true">{h.ccy === "THB" ? "฿" : "$"}</span>
-                  <NumInput id={`mv-${h.id}`} className="money-in" value={h.value} onChange={(v) => update(h.id, { value: v, valueUpdatedAt: Date.now() })} />
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="block">
         <h2>Backup</h2>
@@ -1321,9 +1296,6 @@ const CSS = `
 .block { padding-top:30px; }
 .block > p { margin-top:2px; }
 .block .list { margin-top:8px; }
-.mv-row { display:flex; align-items:center; gap:12px; min-height:64px; border-bottom:1px solid var(--line); }
-.money-box { display:flex; align-items:center; gap:4px; width:148px; height:46px; flex:none; padding:0 12px; border:1px solid var(--field-line); border-radius:10px; background:var(--field); }
-.money-in { width:100%; min-width:0; border:0; outline:none; background:transparent; font-size:17px; font-weight:500; text-align:right; padding:0; }
 .cat-line { display:flex; align-items:center; gap:4px; }
 .icon-btn { width:44px; height:44px; flex:none; border:0; border-radius:22px; background:transparent; display:flex; align-items:center; justify-content:center; color:var(--ink2); }
 .rename { flex:1 1 auto; display:flex; align-items:center; gap:12px; min-height:62px; }
