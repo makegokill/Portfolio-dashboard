@@ -8,7 +8,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 const ORDER = ["BTC", "Crypto", "Trading", "Gold", "ETF", "Stocks"];
 const GROUPS_META = {
   BTC:     { label: "Bitcoin", color: "#F7931A" },
-  Crypto:  { label: "Crypto",  color: "#7E5DB5" },
+  Crypto:  { label: "DeFi",    color: "#7E5DB5" },
   Trading: { label: "Trading", color: "#7A7267" },
   Gold:    { label: "Gold",    color: "#A68A2C" },
   ETF:     { label: "ETF",     color: "#2D63A8" },
@@ -660,6 +660,42 @@ function CatMark({ g, color }) {
       <g fill="#FFFFFF"><path d="M4.6 17.6l1.2-3.6h5l1.2 3.6z" /><path d="M12 17.6l1.2-3.6h5l1.2 3.6z" /><path d="M8.3 12.9l1.2-3.6h5l1.2 3.6z" /></g>
     </svg>
   );
+  // DeFi: a liquidity drop
+  if (g === "Crypto") return (
+    <svg className="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#7E5DB5" />
+      <path d="M12 4.6C12 4.6 6.9 10.3 6.9 13.9a5.1 5.1 0 0 0 10.2 0C17.1 10.3 12 4.6 12 4.6z" fill="#FFFFFF" />
+      <path d="M9.6 14.3a2.5 2.5 0 0 0 2.5 2.5" fill="none" stroke="#7E5DB5" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+  // Trading: two candlesticks
+  if (g === "Trading") return (
+    <svg className="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#7A7267" />
+      <g stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round"><path d="M9 5.5v13" /><path d="M15 5v11.5" /></g>
+      <rect x="7.2" y="9" width="3.6" height="6" rx="0.8" fill="#FFFFFF" />
+      <rect x="13.2" y="7.4" width="3.6" height="6.2" rx="0.8" fill="#7A7267" stroke="#FFFFFF" strokeWidth="1.4" />
+    </svg>
+  );
+  // Stock: a rising line
+  if (g === "Stocks") return (
+    <svg className="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#2A7F78" />
+      <g fill="none" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5.8 15.8l3.8-3.9 2.9 2.6 5.2-5.6" /><path d="M14.4 8.6h3.6v3.6" />
+      </g>
+    </svg>
+  );
+  // ETF: a bundle of many holdings, stacked
+  if (g === "ETF") return (
+    <svg className="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#2D63A8" />
+      <g fill="none" stroke="#FFFFFF" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M12 5.6l6.2 3.1L12 11.8 5.8 8.7z" fill="#FFFFFF" />
+        <path d="M5.8 12l6.2 3.1 6.2-3.1" /><path d="M5.8 15.3l6.2 3.1 6.2-3.1" />
+      </g>
+    </svg>
+  );
   return <span className="mark" aria-hidden="true"><span className="swatch" style={{ background: color }} /></span>;
 }
 
@@ -682,14 +718,26 @@ function arcPath(cx, cy, oR, iR, s, e) {
 
 // Tap a slice: it stands out, the others fade, the middle shows that category,
 // and its row below opens with the holdings inside. Tap it again (or the middle) to go back.
-function Donut({ alloc, selected, onSelect }) {
-  if (!alloc.length) return null;
+// Tapping a category's logo in the list leaves it out of the chart (only the chart):
+// the rest are shown as shares of what's left.
+const HIDDEN_KEY = "folio-donut-hidden";
+const loadHidden = () => {
+  try { const a = JSON.parse(window.localStorage.getItem(HIDDEN_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+};
+const listNames = (xs) => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+
+function Donut({ alloc: all, hidden, selected, onSelect }) {
+  if (!all.length) return null;
+  const kept = all.filter((a) => !hidden.includes(a.g));
+  const keptVal = kept.reduce((s, a) => s + a.val, 0);
+  const alloc = kept.map((a) => ({ ...a, share: keptVal > 0 ? a.val / keptVal * 100 : 0 }));
+  const offNames = all.filter((a) => hidden.includes(a.g)).map((a) => a.label);
   const C = 120, OR = 106, IR = 72;
   let cum = 0;
   const segs = alloc.map((a) => { const st = cum * 3.6; cum += a.share; return { ...a, st, en: cum * 3.6 }; });
   const active = selected ? alloc.find((a) => a.g === selected) : null;
   const shown = active || alloc[0];
-  const label = "Allocation: " + alloc.map((a) => `${a.label} ${a.share.toFixed(1)}%`).join(", ");
+  const label = (offNames.length ? `Allocation without ${listNames(offNames)}: ` : "Allocation: ") + alloc.map((a) => `${a.label} ${a.share.toFixed(1)}%`).join(", ");
   return (
     <div className="donut-wrap">
       <svg className="donut" viewBox="0 0 240 240" role="img" aria-label={label}>
@@ -708,7 +756,9 @@ function Donut({ alloc, selected, onSelect }) {
         <span className="donut-name">{shown.label}</span>
         <span className="muted">{shown.share.toFixed(1)}%</span>
       </div>
-      <p className="muted small center">{active ? "Tap the middle to see everything" : "Tap a slice to see what's in it"}</p>
+      <p className="muted small center">{active ? "Tap the middle to see everything"
+        : offNames.length ? `Shown without ${listNames(offNames)}`
+        : "Tap a slice to open it, or a logo to hide it"}</p>
     </div>
   );
 }
@@ -727,6 +777,11 @@ function Overview({ grand, count, rate, rateManual, rateOpen, setRateOpen, setRa
   const stampAmt = peak ? fu(peak.usd) : "…";
   const stampSub = !peak ? "checking prices" : peakToday ? "today" : dayMonth(peak.at);
   const below = peak ? Math.max(0, peak.usd - grand.value) : 0;
+  // Categories left out of the donut (remembered on this iPhone, not in the backup)
+  const [hidden, setHidden] = useState(loadHidden);
+  useEffect(() => { try { window.localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden)); } catch (e) { /* ignore */ } }, [hidden]);
+  const shownCount = alloc.filter((a) => !hidden.includes(a.g)).length;
+  const toggleHidden = (g) => setHidden((h) => h.includes(g) ? h.filter((x) => x !== g) : [...h, g]);
   const pick = (g) => {
     setOpenCat(g);
     if (g) setTimeout(() => {
@@ -803,15 +858,21 @@ function Overview({ grand, count, rate, rateManual, rateOpen, setRateOpen, setRa
         <h2>Where your money is</h2>
         <span className="muted small">{alloc.length} {alloc.length === 1 ? "category" : "categories"}</span>
       </div>
-      <Donut alloc={alloc} selected={openCat} onSelect={pick} />
+      <Donut alloc={alloc} hidden={hidden} selected={openCat} onSelect={pick} />
 
       <div className="list">
         {alloc.map((c) => {
           const open = openCat === c.g;
+          const off = hidden.includes(c.g);
           return (
             <div key={c.g} id={`cat-${c.g}`} className="row-wrap">
-              <button type="button" className="row" aria-expanded={open} onClick={() => setOpenCat(open ? null : c.g)}>
+              <div className={"row-line" + (off ? " off" : "")}>
+              <button type="button" className="logo-btn" aria-pressed={!off} disabled={!off && shownCount < 2}
+                aria-label={off ? `Show ${c.label} in the chart` : `Hide ${c.label} from the chart`}
+                onClick={() => { if (!off && openCat === c.g) setOpenCat(null); toggleHidden(c.g); }}>
                 <CatMark g={c.g} color={c.color} />
+              </button>
+              <button type="button" className="row" aria-expanded={open} onClick={() => setOpenCat(open ? null : c.g)}>
                 <span className="row-main">
                   <span className="row-name">{c.label}</span>
                   <span className="row-sub">{c.share.toFixed(1)}% of your money</span>
@@ -824,6 +885,7 @@ function Overview({ grand, count, rate, rateManual, rateOpen, setRateOpen, setRa
                 </span>
                 <Chevron open={open} />
               </button>
+              </div>
               {open && (
                 <div className="sub-list">
                   {c.items.map((it) => (
@@ -1253,7 +1315,14 @@ const CSS = `
 .donut { display:block; width:240px; height:240px; overflow:visible; }
 .donut .seg { cursor:pointer; transition:opacity .2s ease; }
 .donut-hole { position:absolute; left:50%; top:120px; transform:translate(-50%,-50%); width:132px; pointer-events:none; display:flex; flex-direction:column; align-items:center; text-align:center; }
-.donut-wrap > p { margin-top:2px; }
+.donut-wrap > p { margin:2px -59px 0; }
+.row-line { display:flex; align-items:stretch; }
+.row-line .row { flex:1 1 auto; min-width:0; }
+.logo-btn { flex:none; width:36px; padding:0 12px 0 0; border:0; background:transparent; display:flex; align-items:center; }
+.logo-btn .mark { transition:opacity .15s ease, filter .15s ease; }
+.logo-btn:disabled { cursor:default; }
+.row-line.off .row { opacity:.5; }
+.row-line.off .logo-btn .mark { filter:grayscale(1); opacity:.4; }
 .peak-panel { margin-bottom:16px; padding:14px; background:var(--field); border-radius:12px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
 .peak-panel p { font-size:15px; }
 .peak-panel .muted.small { font-size:13px; }
